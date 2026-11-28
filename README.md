@@ -47,6 +47,31 @@ flowchart TD
 
 ---
 
+## Demo & Application Walkthrough
+
+The Streamlit web interface provides an interactive, reactive environment for testing all three agent workflows with built-in statefulness:
+
+### 1. Basic Chatbot Walkthrough
+- **Mode Selection:** Select `Basic Chatbot` from the sidebar and pick a Groq model (e.g., `llama-3.3-70b-versatile`).
+- **Interaction:** Input conversational prompts. The node constructs a history-aware prompt via `ChatPromptTemplate` and `MessagesPlaceholder`, processes prior exchanges, and streams direct responses.
+- **Thread Isolation:** Click **"➕ New Conversation"** in the sidebar at any point to generate a new thread ID, cleanly archiving the active session graph without cross-talk.
+
+### 2. Chatbot With Web (Agentic Tool Calling) Walkthrough
+- **Mode Selection:** Select `Chatbot With Web` and provide both Groq and Tavily credentials.
+- **Direct Responses:** Prompts that do not require external search (e.g., *"What is recursion?"*) route directly to the model (`route_tools` detects no tool calls) and return an immediate answer.
+- **Real-Time Web Search:** Inquiries requiring current knowledge (e.g., *"What were the latest AI announcements this week?"*) trigger `route_tools` &rarr; `ToolNode`. The agent invokes the `@tool tavily_search`, receives a structured `ToolMessage`, synthesizes the findings, and outputs an answer with source citations.
+- **Inspect Execution:** Expand the **"🔍 Tool Execution Details"** UI component to review the search query, raw payload, and latency recorded by `AgentLoggingCallbackHandler`.
+
+### 3. AI News Explorer Walkthrough
+- **Mode Selection:** Select `AI News Explorer` from the sidebar.
+- **Automated Workflow:** Submitting a news prompt initiates the sequential LangGraph pipeline:
+  1. `fetch_news`: Queries Tavily for the latest news articles across the specified timeframe.
+  2. `summarize_news`: Pipes articles into LCEL `RunnableParallel` with `ChatPromptTemplate` and `StrOutputParser` to generate formatted markdown digests.
+  3. `save_result`: Persists the generated brief to `AINews/` (`daily_summary.md`, `weekly_summary.md`, or `monthly_summary.md`).
+- **Inspection:** View the rendered markdown report directly in the chat view with source links.
+
+---
+
 ## Key Features & Framework Integrations
 
 ### 1. LangChain Expression Language (LCEL)
@@ -81,8 +106,31 @@ flowchart TD
 
 ```
 AGENTICCHATBOT/
+├── .gitignore
+├── AINews/                         # Generated AI news digests
+│   ├── daily_summary.md
+│   ├── monthly_summary.md
+│   └── weekly_summary.md
+├── evidence/                       # Implementation evidence & audit reports
+│   └── langchain/
+│       ├── dependency_version_report.txt
+│       ├── implementation_excerpts.md
+│       ├── pyright_output.txt
+│       ├── pytest_output.txt
+│       ├── ruff_output.txt
+│       ├── terminal_sessions.txt
+│       └── traceability_matrix.md
+├── scripts/                        # Maintenance & reporting scripts
+│   ├── collect_evidence.py
+│   └── generate_pdf.py
 ├── src/
+│   ├── __init__.py
 │   └── langgraphagenticai/
+│       ├── __init__.py
+│       ├── main.py
+│       ├── LLMS/                   # Groq chat model integration
+│       │   ├── __init__.py
+│       │   └── groqllm.py
 │       ├── callbacks/              # Observability & custom logging callback handler
 │       │   ├── __init__.py
 │       │   ├── logging_callback.py
@@ -95,23 +143,27 @@ AGENTICCHATBOT/
 │       │   ├── __init__.py
 │       │   └── settings.py
 │       ├── graph/                  # LangGraph StateGraph builder & conditional router
+│       │   ├── __init__.py
 │       │   └── graph_builder.py
-│       ├── LLMS/                   # Groq chat model integration
-│       │   └── groqllm.py
 │       ├── nodes/                  # Workflow nodes
+│       │   ├── __init__.py
+│       │   ├── ai_news_node.py
 │       │   ├── basic_chatbot_node.py
-│       │   ├── chatbot_with_Tool_node.py
-│       │   └── ai_news_node.py
+│       │   └── chatbot_with_Tool_node.py
 │       ├── state/                  # Typed graph state definitions
+│       │   ├── __init__.py
 │       │   └── state.py
 │       ├── tools/                  # Web search tools (@tool tavily_search)
+│       │   ├── __init__.py
 │       │   └── search_tool.py
 │       └── ui/                     # Streamlit frontend & configuration
-│           ├── streamlitui/
-│           │   ├── display_result.py
-│           │   └── loadui.py
+│           ├── __init__.py
 │           ├── uiconfigfile.ini
-│           └── uiconfigfile.py
+│           ├── uiconfigfile.py
+│           └── streamlitui/
+│               ├── __init__.py
+│               ├── display_result.py
+│               └── loadui.py
 ├── tests/                          # 27 deterministic pytest tests (0 paid calls)
 │   ├── conftest.py
 │   ├── test_checkpoint_isolation.py
@@ -123,20 +175,13 @@ AGENTICCHATBOT/
 │   ├── test_routing.py
 │   ├── test_security_config.py
 │   ├── test_tool_processing.py
-│   └── tests_tools.py
-├── evidence/                       # Implementation evidence & verification artifacts
-│   └── langchain/
-│       ├── implementation_excerpts.md
-│       ├── test_execution_report.txt
-│       ├── linter_report.txt
-│       ├── typecheck_report.txt
-│       └── traceability_matrix.md
+│   └── test_tools.py
 ├── app.py                          # Streamlit application entry point
+├── LangChain_Implementation_Evidence.pdf # Comprehensive executive evidence report
 ├── pyproject.toml                  # Modern Python project configuration
 ├── pyrightconfig.json              # Pyright static typing configuration
-├── requirements.txt                # Pinned production dependencies
 ├── requirements.lock               # Frozen environment lockfile
-└── LangChain_Implementation_Evidence.pdf # Comprehensive executive evidence report
+└── requirements.txt                # Pinned production dependencies
 ```
 
 ---
@@ -145,33 +190,53 @@ AGENTICCHATBOT/
 
 ### Prerequisites
 - Python 3.10+
-- (Optional) Groq API Key: [console.groq.com/keys](https://console.groq.com/keys)
-- (Optional) Tavily API Key: [app.tavily.com](https://app.tavily.com)
+- (For Live Inference) Groq API Key: [console.groq.com/keys](https://console.groq.com/keys)
+- (For Web Search & News) Tavily API Key: [app.tavily.com](https://app.tavily.com)
 
-### 1. Clone & Set Up Virtual Environment
+> **Note on API Keys:** The test suite runs 100% deterministically using fake models with zero API dependencies and $0 cost. API credentials are only required for live model interactions in the Streamlit UI or live web browsing. Credentials can be supplied either via environment variables or entered directly in the Streamlit sidebar.
 
-```bash
-git clone <repo-url>
-cd AGENTICCHATBOT
+### Windows Installation
 
-# Create and activate virtual environment
+```cmd
+# 1. Clone the repository
+git clone https://github.com/chiranjeevi174/Agentic-Chatbot.git
+cd Agentic-Chatbot
+
+# 2. Create and activate a virtual environment
 python -m venv venv
-.\venv\Scripts\activate   # Windows
-# source venv/bin/activate # Linux / macOS
-```
+venv\Scripts\activate
 
-### 2. Install Dependencies
-
-```bash
+# 3. Install pinned dependencies
 pip install -r requirements.txt
 ```
 
-### 3. Environment Variables (Optional)
-
-You can pass credentials directly via the Streamlit UI sidebar, or configure them as environment variables:
+### Linux / macOS Installation
 
 ```bash
-# Windows PowerShell
+# 1. Clone the repository
+git clone https://github.com/chiranjeevi174/Agentic-Chatbot.git
+cd Agentic-Chatbot
+
+# 2. Create and activate a virtual environment
+python3 -m venv venv
+source venv/bin/activate
+
+# 3. Install pinned dependencies
+pip install -r requirements.txt
+```
+
+### API Credentials Configuration
+
+API credentials can be supplied using either of the following two methods:
+
+#### Method A: Streamlit UI Sidebar (Recommended)
+Launch the application and enter your API keys directly into the password-masked inputs in the sidebar. Keys remain securely stored in session memory and are never written to disk or printed.
+
+#### Method B: Environment Variables
+Alternatively, configure keys in your shell environment prior to launching the application:
+
+**Windows (PowerShell):**
+```powershell
 $env:GROQ_API_KEY="gsk_..."
 $env:TAVILY_API_KEY="tvly-..."
 
@@ -179,6 +244,23 @@ $env:TAVILY_API_KEY="tvly-..."
 $env:LANGCHAIN_TRACING_V2="true"
 $env:LANGCHAIN_API_KEY="lsv2_..."
 $env:LANGCHAIN_PROJECT="Agentic-Chatbot"
+```
+
+**Windows (Command Prompt):**
+```cmd
+set GROQ_API_KEY=gsk_...
+set TAVILY_API_KEY=tvly-...
+```
+
+**Linux / macOS (Bash / Zsh):**
+```bash
+export GROQ_API_KEY="gsk_..."
+export TAVILY_API_KEY="tvly-..."
+
+# Optional LangSmith Tracing
+export LANGCHAIN_TRACING_V2="true"
+export LANGCHAIN_API_KEY="lsv2_..."
+export LANGCHAIN_PROJECT="Agentic-Chatbot"
 ```
 
 ---
