@@ -14,35 +14,35 @@ A production-grade, stateful conversational agent combining **Streamlit**, **Lan
 
 ```mermaid
 flowchart TD
-    User([User Prompt / Query]) --> UI[Streamlit UI & Session State]
-    UI --> ThreadMgr[Session Thread Manager & Checkpointer]
-    ThreadMgr --> GB[GraphBuilder: StateGraph]
+    User(["User Prompt / Query"]) --> UI["Streamlit UI & Session State"]
+    UI --> ThreadMgr["Session Thread Manager & Checkpointer"]
+    ThreadMgr --> GB["GraphBuilder: StateGraph"]
 
-    subgraph Workflows [LangGraph Stateful Workflows]
+    subgraph Workflows ["LangGraph Stateful Workflows"]
         direction TB
-        subgraph Basic [Basic Chatbot]
-            START1([START]) --> BNode[BasicChatbotNode\nLCEL: ChatPromptTemplate | MessagesPlaceholder | ChatGroq]
-            BNode --> END1([END])
+        subgraph Basic ["Basic Chatbot"]
+            START1(["START"]) --> BNode["BasicChatbotNode<br/>LCEL: ChatPromptTemplate + MessagesPlaceholder + ChatGroq"]
+            BNode --> END1(["END"])
         end
 
-        subgraph WebAgent [Chatbot With Web Agent]
-            START2([START]) --> CNode[ChatbotWithToolNode\nllm.bind_tools(tavily_search)]
-            CNode --> Router{route_tools\nhas tool_calls?}
-            Router -- Yes --> ToolExec[ToolNode\ntavily_search tool]
+        subgraph WebAgent ["Chatbot With Web Agent"]
+            START2(["START"]) --> CNode["ChatbotWithToolNode<br/>llm.bind_tools(tavily_search)"]
+            CNode --> Router{"route_tools<br/>has tool_calls?"}
+            Router -- Yes --> ToolExec["ToolNode<br/>tavily_search tool"]
             ToolExec -- ToolMessage --> CNode
-            Router -- No --> END2([END])
+            Router -- No --> END2(["END"])
         end
 
-        subgraph NewsExplorer [AI News Explorer]
-            START3([START]) --> Fetch[fetch_news\nTavily API]
-            Fetch --> Sum[summarize_news\nLCEL: RunnableParallel | Prompt | Model | StrOutputParser]
-            Sum --> Save[save_result\nMarkdown Persistence]
-            Save --> END3([END])
+        subgraph NewsExplorer ["AI News Explorer"]
+            START3(["START"]) --> Fetch["fetch_news<br/>Tavily API"]
+            Fetch --> Sum["summarize_news<br/>LCEL: RunnableParallel + Prompt + Model + StrOutputParser"]
+            Sum --> Save["save_result<br/>Markdown Persistence"]
+            Save --> END3(["END"])
         end
     end
 
     GB --> Workflows
-    Workflows --> Output[DisplayResultStreamlit\nMessage Stream & Expander UI]
+    Workflows --> Output["DisplayResultStreamlit<br/>Message Stream & Expander UI"]
 ```
 
 ---
