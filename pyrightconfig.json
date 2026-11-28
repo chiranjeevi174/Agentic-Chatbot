@@ -1,0 +1,17 @@
+{
+  "include": [
+    "src",
+    "app.py",
+    "tests"
+  ],
+  "exclude": [
+    "venv",
+    ".venv",
+    "AINews",
+    "evidence"
+  ],
+  "pythonVersion": "3.10",
+  "typeCheckingMode": "basic",
+  "reportMissingImports": false,
+  "reportMissingTypeStubs": false
+}

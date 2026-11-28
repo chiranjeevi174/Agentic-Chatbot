@@ -1,56 +1,69 @@
+"""Main entry point for LangGraph Agentic AI Streamlit application."""
+
 import streamlit as st
-from src.langgraphagenticai.ui.streamlitui.loadui import LoadStreamlitUI
-from src.langgraphagenticai.LLMS.groqllm import GroqLLM
+from langgraph.checkpoint.memory import MemorySaver
+
+from src.langgraphagenticai.config.settings import ConfigurationError
 from src.langgraphagenticai.graph.graph_builder import GraphBuilder
+from src.langgraphagenticai.LLMS.groqllm import GroqLLM
 from src.langgraphagenticai.ui.streamlitui.display_result import DisplayResultStreamlit
+from src.langgraphagenticai.ui.streamlitui.loadui import LoadStreamlitUI
 
-def load_langgraph_agenticai_app():
+
+def load_langgraph_agenticai_app() -> None:
+    """Loads and runs the LangGraph AgenticAI application with Streamlit UI.
+
+    Initializes state, loads UI controls, maintains checkpointer, and executes
+    graph workflows for selected usecases.
     """
-    Loads and runs the LangGraph AgenticAI application with Streamlit UI.
-    This function initializes the UI, handles user input, configures the LLM model,
-    sets up the graph based on the selected use case, and displays the output while 
-    implementing exception handling for robustness.
+    # Initialize checkpointer in session state for cross-rerun persistence
+    if "checkpointer" not in st.session_state:
+        st.session_state.checkpointer = MemorySaver()
 
-    """
-
-    ##Load UI
-    ui=LoadStreamlitUI()
-    user_input=ui.load_streamlit_ui()
+    # Load UI controls from sidebar
+    ui = LoadStreamlitUI()
+    user_input = ui.load_streamlit_ui()
 
     if not user_input:
-        st.error("Error: Failed to load user input from the UI.")
+        st.error("Error: Failed to load user controls from the UI.")
         return
-    
-    user_message = st.chat_input("Enter your message:")
+
+    selected_usecase = user_input.get("selected_usecase")
+    if not selected_usecase:
+        st.error("Error: No usecase selected.")
+        return
+
+    # Render previous conversation history for chat usecases
+    if selected_usecase in ["Basic Chatbot", "Chatbot With Web"]:
+        DisplayResultStreamlit.render_chat_history()
+
+    # Determine user input message
+    user_message = ""
+    if st.session_state.get("IsFetchButtonClicked"):
+        user_message = st.session_state.get("timeframe", "Daily")
+        st.session_state.IsFetchButtonClicked = False
+    elif selected_usecase in ["Basic Chatbot", "Chatbot With Web"]:
+        user_message = st.chat_input("Enter your message:") or ""
 
     if user_message:
         try:
-            ## Configure The LLM's
-            obj_llm_config=GroqLLM(user_contols_input=user_input)
-            model=obj_llm_config.get_llm_model()
+            # Instantiate LLM with credential validation
+            groq_llm = GroqLLM(user_contols_input=user_input)
+            model = groq_llm.get_llm_model()
 
-            if not model:
-                st.error("Error: LLM model could not be initialized")
-                return
-            
-            # Initialize and set up the graph based on use case
-            usecase=user_input.get("selected_usecase")
+            # Build and compile graph with session checkpointer
+            graph_builder = GraphBuilder(model=model, checkpointer=st.session_state.checkpointer)
+            graph = graph_builder.setup_graph(selected_usecase)
 
-            if not usecase:
-                    st.error("Error: No use case selected.")
-                    return
-            
-            ## Graph Builder
+            # Display and execute result
+            display_handler = DisplayResultStreamlit(
+                usecase=selected_usecase,
+                graph=graph,
+                user_message=user_message,
+            )
+            display_handler.display_result_on_ui()
 
-            graph_builder=GraphBuilder(model)
-            try:
-                 graph=graph_builder.setup_graph(usecase)
-                 print(user_message)
-                 DisplayResultStreamlit(usecase,graph,user_message).display_result_on_ui()
-            except Exception as e:
-                 st.error(f"Error: Graph set up failed- {e}")
-                 return
-
+        except ConfigurationError as ce:
+            st.warning(f"Configuration notice: {ce}")
         except Exception as e:
-             st.error(f"Error: Graph set up failed- {e}")
-             return   
+            st.error(f"Application error: {type(e).__name__}: {str(e)}")

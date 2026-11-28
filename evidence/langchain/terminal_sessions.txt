@@ -1,0 +1,54 @@
+================================================================================
+ORIGINAL TERMINAL VERIFICATION SESSIONS
+================================================================================
+
+--- [SESSION 1: PYTEST TEST SUITE EXECUTION] ---
+$ python -m pytest -v
+============================= test session starts =============================
+platform win32 -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- C:\Program Files\Python314\python.exe
+cachedir: .pytest_cache
+rootdir: D:\COURSE PROJECTS\AGENTICCHATBOT
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.14.1, langsmith-0.11.0
+collecting ... collected 27 items
+
+tests/test_checkpoint_isolation.py::test_thread_checkpoint_isolation PASSED [  3%]
+tests/test_conversation_history.py::test_conversation_history_accumulation PASSED [  7%]
+tests/test_error_handling.py::test_invalid_usecase_raises_value_error PASSED [ 11%]
+tests/test_error_handling.py::test_callback_handler_tracks_lifecycle PASSED [ 14%]
+tests/test_error_handling.py::test_configure_observability PASSED        [ 18%]
+tests/test_lcel_chains.py::test_conversational_chain_lcel_execution PASSED [ 22%]
+tests/test_lcel_chains.py::test_news_summary_chain_lcel_composition PASSED [ 25%]
+tests/test_lcel_chains.py::test_news_summary_chain_with_string_input PASSED [ 29%]
+tests/test_models.py::test_deterministic_fake_model_invocation PASSED    [ 33%]
+tests/test_models.py::test_groq_llm_with_explicit_key PASSED             [ 37%]
+tests/test_models.py::test_groq_llm_missing_key_raises_configuration_error PASSED [ 40%]
+tests/test_prompts.py::test_chat_prompt_template_with_messages_placeholder PASSED [ 44%]
+tests/test_prompts.py::test_chat_prompt_empty_messages_placeholder PASSED [ 48%]
+tests/test_prompts.py::test_chat_prompt_variable_validation PASSED       [ 51%]
+tests/test_routing.py::test_route_tools_with_tool_calls PASSED           [ 55%]
+tests/test_routing.py::test_route_tools_without_tool_calls PASSED        [ 59%]
+tests/test_routing.py::test_route_tools_empty_messages PASSED            [ 62%]
+tests/test_security_config.py::test_sanitize_secret_masks_tokens PASSED  [ 66%]
+tests/test_security_config.py::test_missing_groq_api_key_raises_configuration_error PASSED [ 70%]
+tests/test_security_config.py::test_missing_tavily_api_key_raises_configuration_error PASSED [ 74%]
+tests/test_security_config.py::test_groq_api_key_from_env PASSED         [ 77%]
+tests/test_security_config.py::test_tavily_api_key_from_env PASSED       [ 81%]
+tests/test_tool_processing.py::test_agent_tool_calling_and_result_processing PASSED [ 85%]
+tests/test_tools.py::test_tavily_search_tool_metadata PASSED             [ 88%]
+tests/test_tools.py::test_tavily_search_tool_execution PASSED            [ 92%]
+tests/test_tools.py::test_tavily_search_empty_results PASSED             [ 96%]
+tests/test_tools.py::test_get_tools_and_create_tool_node PASSED          [100%]
+
+============================= 27 passed in 0.63s ==============================
+
+--- [SESSION 2: RUFF LINTER CODE STYLE VERIFICATION] ---
+$ ruff check .
+All checks passed!
+
+--- [SESSION 3: PYRIGHT STATIC TYPE CHECKER] ---
+$ npx pyright
+0 errors, 0 warnings, 0 informations
+
+================================================================================
